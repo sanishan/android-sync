@@ -732,49 +732,99 @@ private struct BluetoothCallPanel: View {
     @State private var expanded = true
 
     var body: some View {
-        DisclosureGroup(isExpanded: $expanded) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    Picker("Android device", selection: $calls.selectedPhoneId) {
-                        Text("Choose device").tag(String?.none)
-                        ForEach(model.phones) { phone in Text(phone.name).tag(Optional(phone.id)) }
-                    }.frame(width: 225)
-                    Picker("Bluetooth phone", selection: $calls.selectedAddress) {
-                        Text("Choose paired phone").tag(String?.none)
-                        ForEach(calls.pairedDevices) { device in
-                            Text(device.name + (device.advertisesHandsFree ? " · Hands-free" : "")).tag(Optional(device.id))
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                expanded.toggle()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: expanded ? "chevron.down" : "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 12)
+                    Label("Bluetooth calling", systemImage: "waveform.path")
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityValue(expanded ? "Expanded" : "Collapsed")
+
+            if expanded {
+                VStack(alignment: .leading, spacing: 10) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) {
+                            androidPicker
+                            bluetoothPicker
+                            Spacer(minLength: 0)
+                            pairingButtons
                         }
-                    }.frame(width: 280)
-                    Spacer(minLength: 0)
-                    Button("Refresh", systemImage: "arrow.clockwise") { calls.refreshPairedDevices() }
-                    Button("Pair phone…", systemImage: "antenna.radiowaves.left.and.right") { calls.openBluetoothSettings() }
-                }
-                HStack(spacing: 8) {
-                    if calls.isConnected {
-                        Button("Disconnect", systemImage: "xmark.circle") { calls.disconnect() }
-                    } else {
-                        Button("Connect", systemImage: "waveform.path") { calls.connect() }
-                            .disabled(calls.selectedAddress == nil || calls.selectedPhoneId == nil)
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 10) {
+                                androidPicker
+                                bluetoothPicker
+                                Spacer(minLength: 0)
+                            }
+                            pairingButtons
+                        }
+                        VStack(alignment: .leading, spacing: 8) {
+                            androidPicker
+                            bluetoothPicker
+                            pairingButtons
+                        }
                     }
-                    Button("Answer call", systemImage: "phone.fill") { calls.answerOnMac() }
-                        .disabled(!calls.canAnswer)
-                    Button("End call", systemImage: "phone.down.fill", role: .destructive) { calls.endCall() }
-                        .disabled(!calls.canEnd)
-                    Spacer(minLength: 0)
-                    Circle().fill(calls.isConnected ? AppTheme.blue : Color.secondary)
-                        .frame(width: 8, height: 8)
-                }
-                Text(calls.status).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                Text("Only the selected Mac should connect to Bluetooth calling. Call audio stays on the phone.")
-                    .font(.caption2).foregroundStyle(.secondary)
-            }.padding(.top, 10)
-        } label: {
-            Label("Bluetooth calling", systemImage: "waveform.path")
-                .font(.headline)
+                    HStack(spacing: 8) {
+                        if calls.isConnected {
+                            Button("Disconnect", systemImage: "xmark.circle") { calls.disconnect() }
+                        } else {
+                            Button("Connect", systemImage: "waveform.path") { calls.connect() }
+                                .disabled(calls.selectedAddress == nil || calls.selectedPhoneId == nil)
+                        }
+                        Button("Answer call", systemImage: "phone.fill") { calls.answerOnMac() }
+                            .disabled(!calls.canAnswer)
+                        Button("End call", systemImage: "phone.down.fill", role: .destructive) { calls.endCall() }
+                            .disabled(!calls.canEnd)
+                        Spacer(minLength: 0)
+                        Circle().fill(calls.isConnected ? AppTheme.blue : Color.secondary)
+                            .frame(width: 8, height: 8)
+                    }
+                    Text(calls.status).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    Text("Only the selected Mac should connect to Bluetooth calling. Call audio stays on the phone.")
+                        .font(.caption2).foregroundStyle(.secondary)
+                }.padding(.top, 10)
+            }
         }
         .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .appCard()
         .onAppear { calls.refreshPairedDevices() }
+    }
+
+    private var androidPicker: some View {
+        Picker("Android device", selection: $calls.selectedPhoneId) {
+            Text("Choose device").tag(String?.none)
+            ForEach(model.phones) { phone in Text(phone.name).tag(Optional(phone.id)) }
+        }
+        .frame(minWidth: 160, idealWidth: 225, maxWidth: 240)
+    }
+
+    private var bluetoothPicker: some View {
+        Picker("Bluetooth phone", selection: $calls.selectedAddress) {
+            Text("Choose paired phone").tag(String?.none)
+            ForEach(calls.pairedDevices) { device in
+                Text(device.name + (device.advertisesHandsFree ? " · Hands-free" : "")).tag(Optional(device.id))
+            }
+        }
+        .frame(minWidth: 180, idealWidth: 260, maxWidth: 280)
+    }
+
+    private var pairingButtons: some View {
+        HStack(spacing: 8) {
+            Button("Refresh", systemImage: "arrow.clockwise") { calls.refreshPairedDevices() }
+            Button("Pair phone…", systemImage: "antenna.radiowaves.left.and.right") { calls.openBluetoothSettings() }
+        }
     }
 }
 
